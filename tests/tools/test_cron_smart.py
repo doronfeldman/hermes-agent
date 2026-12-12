@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 from gateway.session_context import reset_session_vars, set_session_vars
 from hermes_constants import set_hermes_home_override, reset_hermes_home_override
-from tools import approval, approval_context
+from approval import gate as approval, context as approval_context
 
 
 @pytest.fixture
@@ -122,6 +122,32 @@ def test_cron_smart_respects_human_only_findings(homes, monkeypatch, guard, find
         result = guard("echo hello", "local")
         assert not result["approved"]
         assert not result.get("approval_pending")
+        guardian.assert_not_called()
+    finally:
+        reset_hermes_home_override(token)
+
+
+@pytest.mark.parametrize("kind", ["combined", "dangerous", "code", "tool"])
+def test_single_query_deny_blocks_stacked_smart_cron(homes, monkeypatch, kind):
+    guardian = Mock(side_effect=AssertionError("single-query deny must win"))
+    monkeypatch.setenv("HERMES_SINGLE_QUERY_SESSION", "1")
+    monkeypatch.setattr(approval, "_smart_verdict", guardian)
+    token = set_hermes_home_override(homes[0])
+    try:
+        assert not invoke(kind)["approved"]
+        guardian.assert_not_called()
+    finally:
+        reset_hermes_home_override(token)
+
+
+def test_cron_smart_reserves_remote_repository_writes_for_human(homes, monkeypatch):
+    guardian = Mock(side_effect=AssertionError("remote write needs an operator"))
+    monkeypatch.setattr(approval, "_smart_verdict", guardian)
+    token = set_hermes_home_override(homes[0])
+    try:
+        result = approval.check_all_command_guards("git push origin main", "local")
+        assert not result["approved"]
+        assert result["status"] == "approval_required"
         guardian.assert_not_called()
     finally:
         reset_hermes_home_override(token)

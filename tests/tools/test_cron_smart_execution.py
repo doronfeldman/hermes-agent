@@ -17,7 +17,7 @@ homes = test_cron_smart.homes
 
 @pytest.mark.parametrize("transport", ["local", "ssh", "terminal"])
 def test_cron_smart_real_execution_is_one_shot(child_env, homes, monkeypatch, transport):
-    import model_tools
+    from tools import calls as model_tools
     from tools import code_execution_tool as code_tool
     from tools import terminal_tool
 
@@ -71,7 +71,7 @@ def test_cron_smart_real_execution_is_one_shot(child_env, homes, monkeypatch, tr
 
 
 def test_cron_smart_deadline_rejects_late_approval(homes, monkeypatch):
-    from tools import approval
+    from approval import gate as approval
     entered, release, finished = threading.Event(), threading.Event(), threading.Event()
     def provider(**kwargs):
         entered.set()

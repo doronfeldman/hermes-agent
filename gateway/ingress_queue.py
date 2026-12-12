@@ -118,7 +118,7 @@ class IngressQueue:
                 try:
                     await asyncio.shield(predecessor)
                 except asyncio.CancelledError:
-                    if asyncio.current_task().cancelling():
+                    if (task := asyncio.current_task()) is None or task.cancelling():
                         raise
                 except Exception as exc:
                     # The predecessor retains its own recovery receipt; successors remain

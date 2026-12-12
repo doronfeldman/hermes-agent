@@ -28,8 +28,8 @@ class IngressRequest:
 def pending_control(runner, key):
     """Any unknown control state bypasses policy, just like a known pending prompt."""
     try:
-        from tools import clarify_gateway, slash_confirm
-        from tools.approval import has_blocking_approval
+        from approval import clarify_gateway, slash_confirm
+        from approval.gate import has_blocking_approval
         state = runner._peek_session_state(key)
         return bool((state and state.persistent.update_prompt_pending)
                     or clarify_gateway.get_pending_for_session(key, include_choice_prompts=True)

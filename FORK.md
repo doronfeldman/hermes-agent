@@ -2,30 +2,42 @@
 
 This fork's runnable branch is `custom/jev-runtime`. Core changes are committed directly
 to the source; installing this branch does not require applying external patch files.
-`main` remains available as an upstream tracking branch.
+`main` mirrors this runtime. Track stock releases through the `upstream` remote.
 
-The current upstream base is stable **v0.23.2**, commit
-`ae2a81ccc00e9b7c06301523e5bb09608397149c`. The previous deployed fork revision
-was `399c4a1bc422391f70c1937accc6dc479cea1cd0`, based on v0.22.5.
+The current base is stable **v1.0.2**, commit
+`750c82d8c6ea29fe0d431cd71d4baef86692eb64`. The prior runtime was
+`52b07b2304ae60621943bfe7456849db52c62ffc` on v0.23.2.
 
 ## Carried changes
 
 1. **Optional ingress policies**, commit `abf9fb5427991bc7123ae7597c34a4f4b0f55bba`.
-   This preserves the exact core change previously distributed by
+   This integrates the gateway policy originally distributed by
    [hermes-jev-reply-gate](https://github.com/doronfeldman/hermes-jev-reply-gate).
    The host API is generic; the reply-gate plugin remains a separately installed plugin.
-   See [ingress policy documentation](website/docs/developer-guide/plugins/ingress-policies.md).
+   See [ingress policy documentation](apps/docs/content/en/developer-guide/plugins/ingress-policies.md).
 2. **Opt-in cron Smart approvals**, originally commit
    `485c9b9f1669b7327714d3fc51277367c7ae9933`. `approvals.cron_mode: smart` reuses the existing
    approval-model provider and policy, including the separate `jev-approvals` plugin.
    Only APPROVE permits an assessed operation. DENY, ESCALATE and provider failures
-   block without waiting for a person. See [security documentation](website/docs/user-guide/security.md).
+   block without waiting for a person. See [security documentation](apps/docs/content/en/user-guide/security.md).
 
 No production configuration or policy is included in this repository. Installing this
 code alone does not enable cron Smart approval: the default remains `deny`. Enable it
 only in the intended profile, preserving that profile's existing provider/model and policy.
 Command approval is not permission to unsubscribe a user or modify their email; the
 workflow must still obtain explicit consent for the exact unsubscribe/archive action.
+
+## v1.0.2 integration
+
+- Gateway observations use the profile’s message repository. SQLite checks ownership,
+  transcript write guards, and duplicate platform IDs inside a single transaction.
+  Pending approval and clarification prompts bypass the optional policy.
+- Cron Smart runs through the shared `approval.gate` command guards. A stacked
+  single-query denial blocks the request. Detected remote repository writes and
+  human-only actions require an operator. Approved Python cells run in fresh processes.
+- The fork keeps the managed Python 3.14.10, uv 0.13.6 and certifi 2026.10.23 pins.
+- Config migration 57 removes the old 250-iteration delegation default. Restore the
+  numeric limit after migration on profiles that should retain it.
 
 ## v0.23.2 integration
 
